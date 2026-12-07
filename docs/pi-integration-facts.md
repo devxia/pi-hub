@@ -1,10 +1,10 @@
 # Pi 集成事实
 
-当前实现与新验收统一使用 Pi 1.5.2（官方最新版本核实日期 2026-11-16），Node 24+。本文件记录已采用 API 和边界；具体运行结果见 [验证记录](validation.md)，完整产品语义见 [产品规格](product-spec.md)。
+Hub 使用 Node 24+ 和 Pi 公开 SDK。包内 SDK 的依赖声明跟随 npm 的 `latest` 渠道，锁文件记录可复现的构建版本。本文件记录已采用 API 和边界；具体运行结果见 [验证记录](validation.md)，完整产品语义见 [产品规格](product-spec.md)。
 
 ## 公开 API 与宿主
 
-包内 SDK 用于原生结构解析和只读投影；外部宿主由实际检测过的 Pi 安装加载公开 SDK、AgentSession、SessionManager 与 InteractiveMode。宿主运行在外部终端的独立进程，而非随 Electron 一起关闭的内嵌聊天进程。
+包内 SDK 用于原生结构解析和只读投影。外部宿主在独立的终端进程中运行，使用本机 Pi 的公开 SDK、AgentSession、SessionManager 与 InteractiveMode。打开前从启动器观察到的 CLI 定位其包声明和公开入口，用实际 Node 探测必要接口，再由宿主核对版本、包身份和入口摘要。检测过程只导入 SDK，不打开会话或初始化用户资源。
 
 | 能力 | 实现依据 |
 | --- | --- |

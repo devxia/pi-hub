@@ -197,7 +197,6 @@ export async function openSessionManagement(
         : completed({
             configured: false,
             compatibility: 'unchecked' as const,
-            supportedVersions: ['1.5.2'],
             settingsPath: '',
             legacyExtension: '',
             legacyExtensionConfigured: false,

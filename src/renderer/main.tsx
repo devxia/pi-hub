@@ -403,12 +403,21 @@ function App() {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [selected, previewOpen]);
-  const archivedCount = sessions.filter(
-    (session) =>
-      session.classification === 'archive' && (!current || session.projectId === current.id),
-  ).length;
+  const archivedCount =
+    visible.length === 0 && sessionScope.classification === 'main'
+      ? selectSessions(sessions, projects, { classification: 'archive', projectId: current?.id, search }).length
+      : 0;
+  const showRetainedNotice = Boolean(retainedPreviewNotice && outsideScope && matchesSearch);
   const emptyState =
-    scope === 'archive'
+    showRetainedNotice
+      ? { Icon: null, heading: '当前范围没有匹配会话', description: retainedPreviewNotice }
+      : search.trim()
+      ? {
+          Icon: null,
+          heading: archivedCount ? '主列表没有匹配的会话' : '没有匹配的会话',
+          description: archivedCount ? '' : '请尝试其他名称、项目或路径。搜索不包含对话正文。',
+        }
+      : scope === 'archive'
       ? {
           Icon: Archive,
           heading: '暂无归档会话',
@@ -427,7 +436,7 @@ function App() {
           ? {
               Icon: Archive,
               heading: '历史会话已归档',
-              description: `此范围有 ${archivedCount} 条归档会话，可在左侧「归档」中查看。`,
+              description: '',
               canAdd: false,
             }
           : {
@@ -507,6 +516,12 @@ function App() {
     setPage(positions.current.get(next)?.page ?? 0);
     setPreviewOpen(false);
     setError((current) => (current?.existingProjectId === next ? null : current));
+  }
+  function openMatchingArchive() {
+    setArchiveProject(current?.id ?? '');
+    positions.current.delete('archive');
+    changeScope('archive');
+    requestAnimationFrame(() => (listRef.current?.querySelector('button') ?? searchRef.current)?.focus());
   }
   async function add() {
     setBusy(true);
@@ -916,43 +931,28 @@ function App() {
         {!loaded && !error && (
             <p className="loading" role="status">正在读取已保存的项目与会话…</p>
           )}
-        {loaded &&
-            visible.length === 0 &&
-            retainedPreviewNotice &&
-            outsideScope &&
-            matchesSearch && (
+        {loaded && visible.length === 0 && (
               <div className="empty-state">
-                <h2>当前范围没有匹配会话</h2>
-                <p>{retainedPreviewNotice}</p>
-              </div>
-            )}
-        {loaded &&
-            visible.length === 0 &&
-            !(retainedPreviewNotice && outsideScope && matchesSearch) &&
-            search.trim() && (
-              <div className="empty-state">
-                <h2>没有匹配的会话</h2>
-                <p>请尝试其他名称、项目或路径。搜索不包含对话正文。</p>
-                <button
-                  onClick={() => {
+                {emptyState.Icon && (
+                  <div className="empty-icon">
+                    <emptyState.Icon size={30} strokeWidth={1.5} />
+                  </div>
+                )}
+                <h2>{emptyState.heading}</h2>
+                {emptyState.description && <p>{emptyState.description}</p>}
+                {archivedCount > 0 && (
+                  <button className="primary" onClick={openMatchingArchive}>
+                    查看 {archivedCount} 条归档会话
+                  </button>
+                )}
+                {search.trim() && (
+                  <button onClick={() => {
                     setSearch('');
                     searchRef.current?.focus();
-                  }}
-                >清除搜索</button>
-              </div>
-            )}
-        {loaded &&
-            visible.length === 0 &&
-            !(retainedPreviewNotice && outsideScope && matchesSearch) &&
-            !search.trim() && (
-              <div className="empty-state">
-                <div className="empty-icon">
-                  <emptyState.Icon size={30} strokeWidth={1.5} />
-                </div>
-                <h2>{emptyState.heading}</h2>
-                <p>{emptyState.description}</p>
+                  }}>清除搜索</button>
+                )}
                 {emptyState.canAdd && addButton(true)}
-                {current && (
+                {current && !search.trim() && !showRetainedNotice && (
                   <div className="project-scope">
                     <Folder size={15} aria-hidden="true" />
                     <span>

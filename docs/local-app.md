@@ -2,7 +2,7 @@
 
 ## 环境与构建
 
-使用 Node 24+、npm 和 macOS 构建。依赖锁定的包内 Pi SDK 为 1.5.2；外部 Pi 与新测试统一使用官方最新版本，当前已核实为 1.5.2。版本升级先检查公开 API 和真实终端，不自动降级用户环境。
+使用 Node 24+、npm 和 macOS 构建。包内 SDK 依赖跟随 npm 的 Pi 稳定发布渠道（`latest`）。`npm ci` 按锁文件复现构建；使用 `npm update @earendil-works/pi-coding-agent` 更新 SDK，再运行检查和集成测试。外部终端使用本机 Pi，并在每次打开新实例前检测所需的公开 SDK 接口。
 
 ~~~sh
 npm ci

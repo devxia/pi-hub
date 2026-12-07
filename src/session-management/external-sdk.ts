@@ -9,8 +9,7 @@ export async function inspectExternalSdk(
   cliPath: string,
   version: string,
 ): Promise<ExternalPiSdk | undefined> {
-  if (version !== '1.5.2') return;
-  let directory = dirname(await realpath(cliPath));
+  let directory = dirname(cliPath);
   for (let i = 0; i < 6; i++) {
     try {
       const manifestPath = join(directory, 'package.json'),
@@ -22,7 +21,8 @@ export async function inspectExternalSdk(
         if (typeof entry !== 'string' || !entry.startsWith('./')) return;
         const entryPath = await realpath(join(directory, entry)),
           rel = relative(directory, entryPath);
-        if (!rel || rel.startsWith('../') || isAbsolute(rel)) return;
+        if (!rel || rel === '..' || rel.startsWith('../') || isAbsolute(rel)) return;
+        if (!(await stat(entryPath)).isFile()) return;
         const info = await stat(directory);
         return {
           packagePath: directory,

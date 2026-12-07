@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 import { launchOwnedElectron } from '../fixtures/owned-electron';
-import { verifyLatestPi } from '../fixtures/pi-installation';
+import { piVersionReceipt } from '../fixtures/pi-installation';
 import { Store } from '../../src/remote/store';
 import type { Attempt, Server, Task } from '../../src/remote/contract';
 
@@ -36,7 +36,7 @@ test('remote workspace reviews immutable inputs, bounds CLI authority, restores 
   }
   await writeFile(
     join(evidence, 'pi-version.json'),
-    JSON.stringify(await verifyLatestPi(), null, 2),
+    JSON.stringify(piVersionReceipt(), null, 2),
   );
   const app = await launchOwnedElectron(root, profile, agent, sessions, evidence);
   const report: any = { layouts: [] };

@@ -62,9 +62,11 @@ export async function checkPackage({app, arch, root = repository}) {
   for (const key of ['name', 'productName', 'version', 'dependencies']) {
     if (JSON.stringify(packaged[key]) !== JSON.stringify(manifest[key])) throw Error('Packaged manifest mismatch: ' + key);
   }
-  const expectedPi = manifest.dependencies['@earendil-works/pi-coding-agent'];
-  const pi = JSON.parse(asar.extractFile(archive, 'node_modules/@earendil-works/pi-coding-agent/package.json').toString());
-  if (pi.version !== expectedPi) throw Error('Packaged Pi version mismatch.');
+  const piLocation = 'node_modules/@earendil-works/pi-coding-agent';
+  const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
+  const expectedPi = lock.packages?.[piLocation]?.version;
+  const pi = JSON.parse(asar.extractFile(archive, join(piLocation, 'package.json')).toString());
+  if (!expectedPi || pi.version !== expectedPi) throw Error('Packaged Pi version differs from package-lock.json.');
   const targets = [
     'Contents/MacOS/Pi Hub',
     'Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework',

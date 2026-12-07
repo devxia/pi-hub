@@ -119,6 +119,56 @@ test('cancel leaves no project, all/none selection works and a failed commit ret
   } finally { if (app) await app.close(); await rm(none.root, { recursive: true, force: true }); }
 });
 
+test('archive lookup preserves project and search and clears an unmatched query', async () => {
+  const f = await fixture();
+  const second = join(f.root, '第二个项目');
+  let app: ElectronApplication | undefined;
+  try {
+    await mkdir(second);
+    const folder = join(f.sessionsRoot, '--not-the-project-name--');
+    const record = (await readFile(join(folder, 'beta.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+    record[0].id = 'second-beta';
+    record[0].cwd = second;
+    await writeFile(join(folder, 'second-beta.jsonl'), record.map(entry => JSON.stringify(entry)).join('\n') + '\n');
+    app = await f.launch();
+    const page = await app.firstWindow();
+    for (const project of [f.project, second]) {
+      await choose(app, project);
+      await page.getByRole('button', { name: '添加项目', exact: true }).first().click();
+      await expect(page.getByRole('checkbox')).toHaveCount(project === second ? 1 : 3);
+      await page.getByRole('button', { name: '全不选', exact: true }).click();
+      await page.getByRole('button', { name: '确认添加项目' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    await page.locator('.project-row').filter({ hasText: '项目 · 中文 空格' }).click();
+    await expect(page.getByRole('button', { name: '查看 3 条归档会话' })).toBeVisible();
+    const search = page.getByRole('searchbox', { name: '搜索会话' });
+    await search.fill('排查重复');
+    await page.getByRole('button', { name: '查看 1 条归档会话' }).click();
+    const projectFilter = page.getByRole('combobox', { name: '归档项目' });
+    await expect(projectFilter.locator('option:checked')).toHaveText('项目 · 中文 空格');
+    await expect(search).toHaveValue('排查重复');
+    await expect(page.locator('.session-row')).toHaveCount(1);
+    await page.getByRole('button', { name: '全部会话', exact: true }).click();
+    await page.getByRole('button', { name: '查看 2 条归档会话' }).click();
+    await expect(projectFilter).toHaveValue('');
+    await expect(search).toHaveValue('排查重复');
+    await expect(page.locator('.session-row')).toHaveCount(2);
+    await page.getByRole('button', { name: '全部会话', exact: true }).click();
+    await search.fill('没有这个标题');
+    await expect(page.getByRole('heading', { name: '没有匹配的会话' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /查看 .* 条归档会话/ })).toHaveCount(0);
+    await page.getByRole('button', { name: '清除搜索' }).click();
+    await expect(search).toHaveValue('');
+    await expect(search).toBeFocused();
+    await page.getByRole('button', { name: '查看 4 条归档会话' }).click();
+    await expect(page.locator('.session-row')).toHaveCount(4);
+  } finally {
+    if (app) await app.close();
+    await rm(f.root, { recursive: true, force: true });
+  }
+});
+
 test('storage error recovery and candidate deletion feedback are truthful in the packaged UI', async () => {
   const f = await fixture(); let app: ElectronApplication | undefined;
   const { rename, unlink } = await import('node:fs/promises');

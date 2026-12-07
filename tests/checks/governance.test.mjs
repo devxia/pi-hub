@@ -60,15 +60,15 @@ test('Mach-O parser distinguishes architectures and rejects truncated binaries',
 async function packageFixture(root) {
   for (const [path, content] of Object.entries({
     'src/renderer/main.tsx': 'export const app = 1;', 'scripts/build.mjs': '// synthetic build',
-    'package.json': JSON.stringify({name: 'pi-hub', productName: 'Pi Hub', version: '0.1.0', dependencies: {'@earendil-works/pi-coding-agent': '1.5.2'}}),
-    'package-lock.json': '{}', 'forge.config.cjs': '{}', 'tsconfig.json': '{}', 'docs/design/clear-order.tokens.css': ':root{}',
+    'package.json': JSON.stringify({name: 'pi-hub', productName: 'Pi Hub', version: '0.1.0', dependencies: {'@earendil-works/pi-coding-agent': 'latest'}}),
+    'package-lock.json': JSON.stringify({packages: {'node_modules/@earendil-works/pi-coding-agent': {version: '99.0.0'}}}), 'forge.config.cjs': '{}', 'tsconfig.json': '{}', 'docs/design/clear-order.tokens.css': ':root{}',
     'dist/remote/cli.mjs':'export {};', 'dist/remote/runner.py':'# fixture', 'dist/remote/supervisor.py':'# fixture', 'dist/remote/secure-fs.node':machO('x64'),
     'dist/desktop/main.cjs': 'console.log(1);', 'dist/renderer/index.html': '<main></main>', 'dist/terminal/sdk-host.mjs': 'export {};',
   })) await put(root, path, content);
   const receipt = await writeBuildReceipt(root), app = join(root, 'fixture.app');
   const files = join(root, 'archive-input');
   await put(files, 'package.json', await readFile(join(root, 'package.json')));
-  await put(files, 'node_modules/@earendil-works/pi-coding-agent/package.json', '{"version":"1.5.2"}');
+  await put(files, 'node_modules/@earendil-works/pi-coding-agent/package.json', '{"version":"99.0.0"}');
   for (const path of Object.keys(receipt.runtime)) await put(files, path, await readFile(join(root, path)));
   const archive = join(app, 'Contents/Resources/app.asar');
   await mkdir(join(archive, '..'), {recursive: true});
@@ -88,6 +88,12 @@ test('package gate binds current build and catches wrong CPU, changed assets and
   await put(app, binary, machO('arm64'));
   await assert.rejects(checkPackage({root, app, arch: 'x64'}), /CPU mismatch/);
   await put(app, binary, machO('x64'));
+  const piManifest = 'node_modules/@earendil-works/pi-coding-agent/package.json';
+  await put(files, piManifest, '{"version":"99.1.0"}');
+  await asar.createPackageWithOptions(files, archive, {unpack: '{**/*.node,**/dist/remote/**}'});
+  asar.uncache(archive);
+  await assert.rejects(checkPackage({root, app, arch: 'x64'}), /Packaged Pi version differs/);
+  await put(files, piManifest, '{"version":"99.0.0"}');
   await put(files, 'dist/desktop/main.cjs', 'tampered();');
   await asar.createPackageWithOptions(files, archive, {unpack: '{**/*.node,**/dist/remote/**}'});
   asar.uncache(archive);

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { launchOwnedElectron } from '../fixtures/owned-electron';
-import { verifyLatestPi } from '../fixtures/pi-installation';
+import { piVersionReceipt } from '../fixtures/pi-installation';
 import { mkdtemp, mkdir, writeFile, readFile, realpath, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { execFile } from 'node:child_process';
@@ -20,7 +20,7 @@ test('exact unpacked CLI outside repository uses only the live owned profile and
   await mkdir(project);
   await mkdir(evidence, { recursive: true });
   await writeFile(join(project, 'input.txt'), 'owned CLI input');
-  const versions = await verifyLatestPi(),
+  const versions = piVersionReceipt(),
     app = await launchOwnedElectron(root, profile, agent, sessions, evidence);
   let launcher = '',
     cliPath = '',

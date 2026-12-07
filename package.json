@@ -1,7 +1,7 @@
 {
   "name": "pi-hub",
   "productName": "Pi Hub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "macOS workspace for Pi projects and sessions",
   "author": "Pi Hub contributors",
   "private": true,
@@ -26,7 +26,7 @@
     "check": "npm run typecheck && npm run check:project && npm run test:checks"
   },
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.5.2",
+    "@earendil-works/pi-coding-agent": "latest",
     "better-sqlite3": "13.0.3",
     "lucide-react": "1.71.0",
     "proper-lockfile": "4.1.2",

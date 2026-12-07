@@ -6,12 +6,13 @@
 
 ## 在新检出中验证当前版本
 
-以下命令验证当前工作树，不能补称重新取得了表内历史包的结果。需要 macOS、Node 24+ 和与官方 latest 一致的 Pi；若版本核对失败，先升级并验证 API 兼容，不改用旧版测试。安装依赖后先运行无 GUI 的检查：
+以下命令在 macOS 和 Node 24+ 上验证当前工作树，并记录锁文件中实际安装的 Pi 版本。
 
 ~~~sh
 npm ci
-node --input-type=module -e "import { verifyLatestPi } from './tests/fixtures/pi-installation.ts'; console.log(verifyLatestPi());"
+node --input-type=module -e "import { piVersionReceipt } from './tests/fixtures/pi-installation.ts'; console.log(piVersionReceipt());"
 npm run check
+npm run build
 npm test
 ~~~
 
@@ -25,9 +26,29 @@ PI_HUB_TEST_EVIDENCE="$PWD/.scratch/verification/current/desktop" \
 npm run test:ui -- tests/desktop/settings-window-desktop.spec.ts tests/desktop/session-menu-desktop.spec.ts
 ~~~
 
-运行完整静默桌面项目可去掉文件过滤。实际 .app 的激活、单实例及离仓库检查使用 `npm run test:ui:foreground`；真实选择器、Cmd+Q 和 Terminal/Ghostty 也需独占前台。执行完整前台组或 `test:native` 前，将本机架构的整份 .app 复制到自有仓库外目录并核对 ASAR 一致，把复制后的可执行文件与独立证据目录传入；离仓库用例会核实实际 appPath。`test:native` 会再次核对 latest 并串行执行 desktop-foreground/native 项目。静默结果不冒称正式可执行文件启动或真实系统焦点验证。规模探针仍是 opt-in，未启用必须记为 skipped；更多故障、隔离及清理约束见[测试规则](testing.md)。
+运行完整静默桌面项目可去掉文件过滤。实际 .app 的激活、单实例及离仓库检查使用 `npm run test:ui:foreground`；真实选择器、Cmd+Q 和 Terminal/Ghostty 也需独占前台。执行完整前台组或 `test:native` 前，将本机架构的整份 .app 复制到自有仓库外目录并核对 ASAR 一致，把复制后的可执行文件与独立证据目录传入；离仓库用例会核实实际 appPath。`test:native` 会记录本次实际使用的 Pi，并串行执行原生检查及 desktop-foreground/native 项目。静默结果不冒称正式可执行文件启动或真实系统焦点验证。规模探针仍是 opt-in，未启用必须记为 skipped；更多故障、隔离及清理约束见[测试规则](testing.md)。
 
 每次验收自行记录 commit 和未提交差异、Pi/Node/macOS/终端版本、包哈希、命令与退出码、跳过和失败、cleanup proof 及限制。集成默认生成 `.scratch/integration-tests/<run>/`，UI 使用上述显式目录。保留本机原始日志；如需向其他人提供原始回执，应另行提供经检查的构建产物或附件地址，仓库目前没有已配置的公共 CI 证据服务。
+
+## 2026-12-07 Pi 1.8.0 与运行时兼容检测
+
+工作树基于 `2091aad`，包含前次归档查找改动。测试使用 Pi 1.8.0、Node 24.16.0、Electron 45.2.3 和 macOS 15.7.7（Intel）。
+
+首轮打包期间构建输入发生变化，验包拒绝了这批产物。随后首轮 `npm test` 得到 182 通过、3 失败、1 跳过，失败集中在启动配置和依赖 SDK 冷加载的本地改名回归。独立加载 SDK 实测约 10.3 秒，超过原检测的 10 秒上限。调整检测时限和错误提示后，重跑 Pi 配置、自动发现与 SDK 宿主的 6 项集成测试全部通过。覆盖安装切换、缺少接口时保留已保存配置、用户资源保留、真实 PTY 会话和原生 CLI 读取。完整并行重跑得到 183 通过、2 失败、1 跳过，两项宿主测试在 25 秒的 SDK 检测上限前未能完成加载。用 `npm test -- --maxWorkers=1 --no-file-parallelism` 串行运行同一矩阵，185 通过，规模探针按默认设置跳过。
+
+最终源码通过 `npm run check` 和 `npm run package`。x64、arm64 两份包内 Pi 均为 1.8.0，每份核对 97 个构建输入、21 个运行资产和对应架构的原生二进制。
+
+Intel 静默桌面首轮 13 项通过，覆盖设置检测与保存、导入与归档查找、打包 CLI。远端任务打开 Pi 的用例在等待手动启动提示时超过测试的 10 秒上限，调整等待后单独通过。该用例在自有 PTY 启动 Pi 1.8.0，覆盖任务关联、审批和 `/new` 后重选。CLI 故障注入恢复后重新核对两份包，ASAR 哈希保持一致。静默桌面共保留 17 份窗口与清理回执，未记录窗口显示或聚焦，回执中 88 个已知进程均已退出。
+
+原始日志见 `.scratch/pi-version-compatibility/evidence/`。Apple Silicon 实机及 Terminal/Ghostty 的系统自动化未参与本次验证。
+
+## 2026-12-05 归档查找
+
+Pi Hub 0.1.0 工作树通过 `npm run check`。仓库锁定 Pi 1.5.2，官方 latest 核对返回 1.8.0。界面验收在本机隔离副本中使用锁定且已安装的 Pi 1.8.0、Node 24.16.0 和 Electron 45.2.3（macOS x64），渲染器与测试文件同工作树一致。
+
+`import-desktop.spec.ts` 的归档查找用例通过。两个项目各有一条同名记录。保留关键词打开单项目归档得到 1 条，打开全部项目归档得到 2 条。零匹配时清除搜索会把焦点移回输入框，随后可打开全部 4 条归档。`browse-search-preview.test.ts` 的 7 项快测通过。
+
+本次使用开发构建的正式资产与静默 Electron，窗口和进程回执位于 `.scratch/pi-hub-archive-search/evidence/import-regression/`。验证范围为本地浏览、搜索和归档跳转。发布包、完整服务回归和外部 Pi 终端兼容性未在本次验证。
 
 ## 2026-11-17 静默 UI 与双架构产物同步
 

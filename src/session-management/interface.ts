@@ -96,7 +96,7 @@ export interface ClassificationReceipt {
 export interface ExternalPiSdk {
   packagePath: string;
   entryPath: string;
-  version: '1.5.2' | string;
+  version: string;
   packageIdentity: string;
   manifestHash: string;
   entryHash: string;
@@ -113,7 +113,6 @@ export interface LaunchConfiguration {
 export interface PiStatus {
   configured: boolean;
   compatibility: 'unchecked' | 'supported' | 'incompatible';
-  supportedVersions: string[];
   settingsPath: string;
   legacyExtension: string;
   legacyExtensionConfigured: boolean;

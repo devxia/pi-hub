@@ -141,7 +141,7 @@ export function PiSettings({ onState }: { onState: (dirty: boolean, busy: boolea
         )}
         {status?.compatibility === 'incompatible' && (
           <p className="storage-error" role="alert">
-            {status.error ?? '此入口目前支持 Pi 1.5.2 公开 SDK。'}
+            {status.error ?? '此 Pi 安装缺少启动会话所需的公开 SDK 接口。'}
           </p>
         )}
  {status?.reviewId && (

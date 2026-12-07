@@ -2,7 +2,7 @@
 
 ## 版本与范围
 
-新测试统一使用官方最新 Pi，当前核实为 1.5.2，包内与外部宿主版本一致，Node 24+。开始新验收时核对 npm latest、锁文件、实际外部安装和包内版本；版本变化先完成 API 兼容和真实集成验证，不使用旧版本得到新的通过结论。
+测试使用锁文件对应的实际安装和 Node 24+。测试和验包核对本次使用的 Pi 版本，可以在安装依赖后离线运行。使用 `npm update @earendil-works/pi-coding-agent` 拉取 npm 稳定渠道的新版本并更新锁文件，再按受影响的入口运行 API、桌面与终端检查，记录实际版本。并行测试遇到 SDK 冷加载超时时，可用 `npm test -- --maxWorkers=1 --no-file-parallelism` 串行运行同一矩阵。
 
 | 入口 | 范围与使用时机 |
 | --- | --- |
@@ -47,9 +47,9 @@ PI_HUB_TEST_EVIDENCE="/absolute/owned/native-evidence" \
 npm run test:native
 ~~~
 
-`test:native` 先核对 npm latest 与锁定/安装的 Pi，然后串行执行 Ghostty split 的 Vitest 检查，以及 desktop-foreground 的实际 .app 检查和 native 的目录选择器、Cmd+Q、Terminal/Ghostty Playwright 检查；只面向明确传入的应用路径，未指定时直接报错。需要单独发现用例时使用 `PI_HUB_TEST_NATIVE=1 npx vitest list` 或 `npx playwright test --project=native --list`，发现不等于执行通过。普通 `test:ui` 不包含原生项目。规模检查仍需显式设置 `PI_HUB_SCALE`，不在常规命令中自动开启。
+`test:native` 先记录本次测试使用的 Pi，然后串行执行 Ghostty split 的 Vitest 检查，以及 desktop-foreground 的实际 .app 检查和 native 的目录选择器、Cmd+Q、Terminal/Ghostty Playwright 检查；只面向明确传入的应用路径，未指定时直接报错。需要单独发现用例时使用 `PI_HUB_TEST_NATIVE=1 npx vitest list` 或 `npx playwright test --project=native --list`，发现不等于执行通过。普通 `test:ui` 不包含原生项目。规模检查仍需显式设置 `PI_HUB_SCALE`，不在常规命令中自动开启。
 
-测试的 SDK、CLI、启动器及 Node 路径统一由 `tests/fixtures/pi-installation.ts` 解析本仓库锁定安装；不保存开发者的绝对安装路径。新验收先调用该辅助的 latest 核对，官方版本变化时明确失败，先升级并验证兼容。
+`tests/fixtures/pi-installation.ts` 从当前安装及其包声明解析 SDK、CLI、启动器和 Node 路径。`test:native` 将仓库的 Pi 启动器置于测试 PATH 前，并记录安装版本。
 
 宿主使用合成记录、自有 agent/settings/扩展和本地确定性 provider；不读真实对话或凭据，不调用付费模型，不全局安装测试扩展。shell 变量用合成值验证，不输出真实值。TCC 不重置、不自动批准、不降级 Pi、不 blanket kill。
 
@@ -79,7 +79,7 @@ npm run test:native
 
 `remote-workspace-desktop.spec.ts` 使用真实服务和合成输入核对拒绝/阻断审批、授权撤销、错误保留、light/dark/narrow modal、Escape 与焦点。`remote-cli-desktop.spec.ts` 必须在实际打包资产上运行：设置精确 PI_HUB_TEST_APP、移除 PI_HUB_TEST_ENTRY，继续 quiet harness；在仓库外 cwd 调用包的真实 app.asar.unpacked CLI，经已检查 Node24+ 和自有 profile 验证范围、过期/撤销、相同 request 绑定原快照、绑定参数变化被拒绝、CLI 篡改拒绝、Hub 停止不可用。篡改夹具只触碰本次包并立即恢复字节，保留失败和恢复后的验包。
 
-`native-pi-remote-desktop.spec.ts` 从合成任务的「在 Pi 中打开」入口启动。在自有 Electron 中仅模拟系统自动化拒绝，通过真实手动启动命令在自有 PTY 启动最新 Pi。确定性本地模型调用内置工具，核对自动关联、原生选择器、操作进入 Hub 审核和 `/new` 后的会话范围。该检查不访问真实集群，也不代表实际 Terminal 或 Ghostty 控制通过。
+`native-pi-remote-desktop.spec.ts` 从合成任务的「在 Pi 中打开」入口启动。在自有 Electron 中仅模拟系统自动化拒绝，通过真实手动启动命令在自有 PTY 启动本次测试安装的 Pi。确定性本地模型调用内置工具，核对自动关联、原生选择器、操作进入 Hub 审核和 `/new` 后的会话范围。该检查不访问真实集群，也不代表实际 Terminal 或 Ghostty 控制通过。
 
 远端专项不得读取真实 ~/.ssh、私钥、对话或凭据。sshd 端点/客户端密钥/known_hosts/config 全部自有，清除 SSH_AUTH_SOCK、askpass、keychain 和默认 config 回退。所有长命令以 durable runner 留下 argv/cwd/版本、日志和 exit receipt。稳定源执行 npm run check、npm test、相关 quiet UI、npm run package；先前版本/源/包的成功不能转用为本次通过。完整原始证据位于忽略目录，正式验证正文只陈述已观察事实和缺口。
 

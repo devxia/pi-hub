@@ -294,7 +294,7 @@ export function terminalSettings(
     if (!selected || !a || !options)
       return failed('TERMINAL_MISSING', '请选择本次打开使用的终端。');
     if (!configuration || !hosts || !runtime)
-      return failed('PI_MISSING', '请先在Pi启动设置中保存Pi1.5.2入口。');
+      return failed('PI_MISSING', '请在「Pi 启动」设置中检测 Pi 和 Node。');
     let inspected: TerminalIdentity;
     try {
       inspected = await a.inspect();
@@ -310,7 +310,7 @@ export function terminalSettings(
     if (status.status === 'failed') return status;
     const launch = status.value.launch;
     if (!status.value.configured || !launch?.externalSdk)
-      return failed('PI_MISSING', '请先检测并保存Pi1.5.2启动配置。');
+      return failed('PI_MISSING', '请在「Pi 启动」设置中检测并保存可用的 Pi 配置。');
     let nativeTask: NativeTaskScope | undefined;
     if (request.remoteTaskId) {
       const scope = await options.nativePi?.({ command: 'bind', taskId: request.remoteTaskId });

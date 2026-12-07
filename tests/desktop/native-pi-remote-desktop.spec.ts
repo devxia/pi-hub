@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { Request } from '../../src/remote/contract';
 import { observeProcess } from '../../src/session-management/runtime-process';
 import { launchOwnedElectron } from '../fixtures/owned-electron';
-import { verifyLatestPi } from '../fixtures/pi-installation';
+import { piInstallation, piVersionReceipt } from '../fixtures/pi-installation';
 
 const outputRecords = async (file: string) => {
   const bytes = await readFile(file, 'utf8').catch((error) => {
@@ -16,7 +16,7 @@ const outputRecords = async (file: string) => {
 };
 
 test('Pi opened from a task queries its scope, requests GUI approval and reselects after native /new', async () => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   const root = await realpath(await mkdtemp('/private/tmp/pi-native-remote-'));
   const profile = join(root, 'profile'), agent = join(root, 'agent'), sessions = join(root, 'sessions');
   const project = join(root, 'Owned task project'), otherProject = join(root, 'Other task project');
@@ -26,13 +26,14 @@ test('Pi opened from a task queries its scope, requests GUI approval and reselec
   await writeFile(join(project, 'input.txt'), 'Owned Pi input\n');
   const extension = join(agent, 'local-provider.ts');
   await copyFile(resolve('tests/fixtures/terminal-local-provider.ts'), extension);
-  const versions = verifyLatestPi();
+  const versions = piVersionReceipt();
   const settings = JSON.stringify({ cacheWarming: 'off', defaultProjectTrust: 'never',
     defaultProvider: 'hub-terminal-local', defaultModel: 'deterministic',
-    extensions: [extension], lastChangelogVersion: versions.latest });
+    extensions: [extension], lastChangelogVersion: versions.installed });
   await writeFile(join(agent, 'settings.json'), settings);
   await writeFile(join(evidence, 'native-pi-version.json'), JSON.stringify(versions));
   const originalApp = process.env.PI_HUB_TEST_APP, originalEntry = process.env.PI_HUB_TEST_ENTRY;
+  const originalPath = process.env.PATH;
   const production = originalEntry ? resolve(originalEntry, 'dist/desktop/main.cjs')
     : resolve(dirname(originalApp!), '../Resources/app.asar/dist/desktop/main.cjs');
   await writeFile(join(entry, 'package.json'), JSON.stringify({ main: 'main.cjs' }));
@@ -53,6 +54,7 @@ require(${JSON.stringify(production)});
 `);
   process.env.PI_HUB_TEST_APP = resolve('node_modules/electron/dist/Electron.app/Contents/MacOS/Electron');
   process.env.PI_HUB_TEST_ENTRY = entry;
+  process.env.PATH = resolve('node_modules/.bin') + ':' + (originalPath ?? '');
   let app: Awaited<ReturnType<typeof launchOwnedElectron>> | undefined;
   let tui: ChildProcessWithoutNullStreams | undefined;
   let pid: number | undefined;
@@ -81,9 +83,9 @@ require(${JSON.stringify(production)});
     await expect(page.getByRole('dialog', { name: '选择终端' })).toBeVisible();
     await page.getByRole('radio', { name: /^Terminal / }).check();
     await page.getByRole('button', { name: '打开会话', exact: true }).click();
-    await expect(page.getByRole('dialog')).toContainText('自动化授权被拒绝');
+    await expect(page.getByRole('dialog')).toContainText('自动化授权被拒绝', { timeout: 60000 });
     await page.getByRole('button', { name: '复制手动启动命令' }).click();
-    await expect(page.getByRole('dialog')).toContainText('命令已复制');
+    await expect(page.getByRole('dialog')).toContainText('命令已复制', { timeout: 60000 });
     const command = await app.evaluate(({ clipboard }) => clipboard.readText());
     expect(command).toMatch(/^exec /);
     expect(command).toContain(profile);
@@ -101,6 +103,9 @@ require(${JSON.stringify(production)});
     });
     await expect.poll(connected, { timeout: 20000 }).not.toBeNull();
     const instance = (await connected())!;
+    expect(await page.evaluate(() => window.sessionManagement.getPiStatus())).toMatchObject({
+      status: 'completed', value: { version: piInstallation.version },
+    });
     pid = instance.pid;
     expect(await observeProcess(pid)).toMatchObject({ tty: instance.tty });
     await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 10000 });
@@ -163,6 +168,8 @@ require(${JSON.stringify(production)});
       else process.env.PI_HUB_TEST_APP = originalApp;
       if (originalEntry === undefined) delete process.env.PI_HUB_TEST_ENTRY;
       else process.env.PI_HUB_TEST_ENTRY = originalEntry;
+      if (originalPath === undefined) delete process.env.PATH;
+      else process.env.PATH = originalPath;
       await rm(root, { recursive: true, force: true });
     }
   }

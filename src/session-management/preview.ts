@@ -93,7 +93,7 @@ export function previews(db: Database.Database, onChanged: () => void) {
       signal.throwIfAborted();
       if ((await readIdentity(session.sourcePath, signal)).identity !== session.identity)
         throw Error('记录身份已变化。');
-      // Public Pi 1.5.2 pure functions only. Migrations mutate this private parsed copy, never the source.
+      // Public Pi SDK pure functions only. Migrations mutate this private parsed copy, never the source.
       const { migrateSessionEntries, buildSessionProjection } =
         await import('@earendil-works/pi-coding-agent');
       const header = entries[0];

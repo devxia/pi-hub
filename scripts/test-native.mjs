@@ -3,7 +3,7 @@ import {mkdir,writeFile,access} from 'node:fs/promises';
 import {createWriteStream} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join,resolve,isAbsolute} from 'node:path';
-import {verifyLatestPi} from '../tests/fixtures/pi-installation.ts';
+import {piVersionReceipt} from '../tests/fixtures/pi-installation.ts';
 
 const repository=fileURLToPath(new URL('../',import.meta.url));
 process.chdir(repository);
@@ -12,9 +12,9 @@ if(!process.env.PI_HUB_TEST_APP||!isAbsolute(process.env.PI_HUB_TEST_APP))throw 
 await access(process.env.PI_HUB_TEST_APP);
 const evidence=resolve(process.env.PI_HUB_TEST_EVIDENCE??join('.scratch','native-tests',new Date().toISOString().replaceAll(':','-')));
 await mkdir(evidence,{recursive:true});
-const version=verifyLatestPi();
+const version=piVersionReceipt();
 await writeFile(join(evidence,'pi-version.json'),JSON.stringify(version,null,2));
-const env={...process.env,PI_HUB_TEST_EVIDENCE:evidence,PI_HUB_TEST_PI_VERSION:version.latest,PI_HUB_TEST_NATIVE:'1',PI_HUB_TEST_REAL_GHOSTTY:'1'};
+const env={...process.env,PATH:join(repository,'node_modules/.bin')+':'+(process.env.PATH??''),PI_HUB_TEST_EVIDENCE:evidence,PI_HUB_TEST_PI_VERSION:version.installed,PI_HUB_TEST_NATIVE:'1',PI_HUB_TEST_REAL_GHOSTTY:'1'};
 const results=[];
 for(const [name,args] of [
  ['surfaces',['node_modules/vitest/vitest.mjs','run','tests/native','--maxWorkers=1']],

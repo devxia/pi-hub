@@ -50,7 +50,7 @@ Pi Hub 管理项目和分类，Pi 管理对话与分支。导入与归档不会�
 
 ## 快速开始
 
-需要 **macOS、Node.js 24+ 和 Pi**；终端使用 Terminal 或 Ghostty。当前包内 SDK 与宿主验证版本为 **Pi 1.5.2**。
+需要 **macOS、Node.js 24+ 和 Pi**。使用 Terminal 或 Ghostty 打开会话时，Hub 会检查本机 Pi 是否提供所需的 SDK 接口。
 
 ```sh
 npm ci

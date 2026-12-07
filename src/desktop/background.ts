@@ -31,6 +31,15 @@ import {
   type PreviewRuntime,
 } from '../session-management/interface';
 
+// The launch commands include Pi/Node detection, SDK loading and terminal automation.
+const commandTimeouts = new Map([
+  ['exitSession', 30000],
+  ['inspectPi', 45000],
+  ['openTerminal', 70000],
+  ['prepareTerminalCommand', 70000],
+  ['retryTerminal', 70000],
+]);
+
 export class BackgroundSessionManagement {
   private worker?: UtilityProcess;
   private publishedSnapshot?: WorkspaceSnapshot;
@@ -150,7 +159,7 @@ export class BackgroundSessionManagement {
             failed('BACKGROUND_UNAVAILABLE', '项目服务未及时响应，请重试以核对已保存的项目。'),
           );
         },
-        command === 'exitSession' ? 30000 : 15000,
+        commandTimeouts.get(command) ?? 15000,
       );
       const finish = (result: Result<unknown>) => {
         clearTimeout(timer);

@@ -2,7 +2,7 @@
 
 ## 已采用的组合
 
-外部 Pi 1.5.2 公开 SDK 与 InteractiveMode 承载用户的原生 TUI；Hub 通过私有认证通道控制自己启动的宿主。Electron 内的 SDK 用于索引与只读投影。两者共享原生文件语义，生命周期相互独立。
+经接口检测的外部 Pi 公开 SDK 与 InteractiveMode 承载用户的原生 TUI；Hub 通过私有认证通道控制自己启动的宿主。Electron 内的 SDK 用于索引与只读投影。两者共享原生文件语义，生命周期相互独立。
 
 ## 与 RPC 的能力关系
 

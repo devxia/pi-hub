@@ -1,6 +1,7 @@
 import net from 'node:net';
 import {
   readFileSync,
+  realpathSync,
   lstatSync,
   statSync,
   writeFileSync,
@@ -429,13 +430,15 @@ try {
   )
     throw Error('Inspected Pi package changed');
   const declared = JSON.parse(manifest),
-    entry = declared.exports?.['.']?.import ?? declared.exports?.['.'];
+    root = declared.exports?.['.'],
+    entry = typeof root === 'string' ? root : root?.import;
   if (
     declared.name !== '@earendil-works/pi-coding-agent' ||
-    declared.version !== '1.5.2' ||
-    join(sdk.packagePath, entry) !== sdk.entryPath
+    declared.version !== sdk.version ||
+    typeof entry !== 'string' || !entry.startsWith('./') ||
+    realpathSync(join(sdk.packagePath, entry)) !== sdk.entryPath
   )
-    throw Error('Unsupported public Pi SDK');
+    throw Error('Pi 的公开 SDK 与启动前检测到的安装不一致，请重新打开会话。');
   const pi = await import(pathToFileURL(sdk.entryPath).href);
   const sdkRequire = createRequire(sdk.entryPath);
   const { Type } = await import(pathToFileURL(sdkRequire.resolve('typebox')).href);
